@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>혈액 완충용액 pH 항상성 탐구</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    <header class="mb-5 flex flex-col gap-3 border-b border-slate-200 pb-4 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight md:text-3xl">완충 용액과 혈액 pH 항상성</h1>
+        <p class="mt-1 text-sm text-slate-600">증류수와 H₂CO₃/NaHCO₃ 완충용액에 산과 염기를 넣으며 pH 변화를 비교합니다.</p>
+      </div>
+      <div class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        정상 혈액 pH 범위: <b>7.35 ~ 7.45</b>
+      </div>
+    </header>
+
+    <section class="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <aside class="space-y-4">
+        <section class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 class="mb-3 text-lg font-semibold">조절 변수</h2>
+
+          <label class="block">
+            <div class="mb-1 flex justify-between text-sm">
+              <span>산 한 방울 효과 (HCl 0.1M)</span>
+              <b id="acidValue">1</b>
+            </div>
+            <input id="acidPower" type="range" min="1" max="10" value="1" class="w-full accent-rose-600" />
+          </label>
+
+          <label class="mt-4 block">
+            <div class="mb-1 flex justify-between text-sm">
+              <span>염기 한 방울 효과 (NaOH 0.1M)</span>
+              <b id="baseValue">1</b>
+            </div>
+            <input id="basePower" type="range" min="1" max="10" value="1" class="w-full accent-sky-600" />
+          </label>
+
+          <label class="mt-4 block">
+            <div class="mb-1 flex justify-between text-sm">
+              <span>시뮬레이션 속도</span>
+              <b id="speedValue">1x</b>
+            </div>
+            <input id="speed" type="range" min="1" max="5" value="1" class="w-full accent-emerald-600" />
+          </label>
+        </section>
+
+        <section class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 class="mb-3 text-lg font-semibold">시뮬레이션</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="startBtn" class="rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">시작</button>
+            <button id="pauseBtn" class="rounded-md bg-amber-500 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-600">일시정지</button>
+            <button id="resetBtn" class="rounded-md bg-slate-700 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800">초기화</button>
+          </div>
+          <p class="mt-3 text-xs leading-5 text-slate-600">시작을 누르면 증류수와 완충용액에 산과 염기가 번갈아 조금씩 들어갑니다. 아래 버튼으로 원하는 비커에 한 방울씩 직접 넣을 수도 있습니다.</p>
+        </section>
+
+        <section class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 class="mb-3 text-lg font-semibold">현재 값</h2>
+          <dl class="space-y-2 text-sm">
+            <div class="flex justify-between gap-3"><dt class="text-slate-600">첨가된 산 농도</dt><dd id="acidAdded" class="font-semibold">0.000 M</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-600">첨가된 염기 농도</dt><dd id="baseAdded" class="font-semibold">0.000 M</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-600">H-H식 pH</dt><dd id="hhValue" class="font-semibold">7.40</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-600">pH 상태</dt><dd id="stateLabel" class="font-semibold text-emerald-700">변화 관찰 중</dd></div>
+          </dl>
+        </section>
+      </aside>
+
+      <section class="space-y-4">
+        <section class="grid gap-4 md:grid-cols-2">
+          <article class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-lg font-semibold">증류수</h2>
+              <span id="waterPH" class="rounded-md bg-slate-100 px-2 py-1 text-sm font-bold">pH 7.00</span>
+            </div>
+            <div class="relative mx-auto mb-4 h-48 max-w-xs">
+              <div class="absolute inset-x-8 bottom-0 h-40 rounded-b-3xl rounded-t-md border-4 border-slate-300 bg-white">
+                <div id="waterLiquid" class="absolute inset-x-1 bottom-1 rounded-b-2xl bg-sky-200 transition-all" style="height: 68%;"></div>
+                <div class="absolute inset-x-0 top-6 text-center text-sm font-semibold text-sky-900">H₂O</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-target="water" data-kind="acid" class="dropBtn rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700">산 1방울</button>
+              <button data-target="water" data-kind="base" class="dropBtn rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">염기 1방울</button>
+            </div>
+            <p class="mt-3 text-sm text-slate-600">완충 작용이 거의 없어 pH가 크게 변합니다.</p>
+          </article>
+
+          <article class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-lg font-semibold">H₂CO₃/NaHCO₃ 완충용액</h2>
+              <span id="bufferPH" class="rounded-md bg-emerald-100 px-2 py-1 text-sm font-bold text-emerald-900">pH 7.40</span>
+            </div>
+            <div class="relative mx-auto mb-4 h-48 max-w-xs">
+              <div class="absolute inset-x-8 bottom-0 h-40 rounded-b-3xl rounded-t-md border-4 border-slate-300 bg-white">
+                <div id="bufferLiquid" class="absolute inset-x-1 bottom-1 rounded-b-2xl bg-emerald-200 transition-all" style="height: 68%;"></div>
+                <div class="absolute inset-x-0 top-5 px-2 text-center text-sm font-semibold text-emerald-950">H₂CO₃ / NaHCO₃</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-target="buffer" data-kind="acid" class="dropBtn rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700">산 1방울</button>
+              <button data-target="buffer" data-kind="base" class="dropBtn rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">염기 1방울</button>
+            </div>
+            <p class="mt-3 text-sm text-slate-600">H₂CO₃와 HCO₃⁻가 산과 염기를 받아들여 pH 변화를 줄입니다.</p>
+          </article>
+        </section>
+
+        <section class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <h2 class="text-lg font-semibold">시간에 따른 pH 변화 그래프</h2>
+            <div class="flex gap-4 text-sm">
+              <span><span class="inline-block h-3 w-3 rounded-sm bg-sky-500"></span> 증류수</span>
+              <span><span class="inline-block h-3 w-3 rounded-sm bg-emerald-500"></span> 완충용액</span>
+            </div>
+          </div>
+          <canvas id="graph" width="900" height="310" class="h-72 w-full rounded-md border border-slate-200 bg-white"></canvas>
+          <div class="mt-3 rounded-md bg-slate-100 p-3 text-sm leading-6">
+            <b>핸더슨-하셀바흐 식</b>:
+            pH = pKa + log([HCO₃⁻] / [H₂CO₃])
+            <span id="hhFormula" class="mt-1 block font-mono text-slate-700">7.40 = 6.10 + log(0.0240 / 0.0012)</span>
+          </div>
+        </section>
+
+        <section class="grid gap-4 md:grid-cols-3">
+          <label class="block rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+            <span class="mb-2 block font-semibold">가설</span>
+            <textarea class="h-28 w-full resize-none rounded-md border border-slate-300 p-2 text-sm focus:border-emerald-500 focus:outline-none" placeholder="예: 완충용액은 증류수보다 pH 변화가 작을 것이다."></textarea>
+          </label>
+          <label class="block rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+            <span class="mb-2 block font-semibold">관찰 결과</span>
+            <textarea class="h-28 w-full resize-none rounded-md border border-slate-300 p-2 text-sm focus:border-emerald-500 focus:outline-none" placeholder="그래프와 숫자 변화를 기록하세요."></textarea>
+          </label>
+          <label class="block rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+            <span class="mb-2 block font-semibold">결론</span>
+            <textarea class="h-28 w-full resize-none rounded-md border border-slate-300 p-2 text-sm focus:border-emerald-500 focus:outline-none" placeholder="혈액 pH 항상성 원리를 정리하세요."></textarea>
+          </label>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    // 화면 요소를 쉽게 사용하기 위해 변수에 저장합니다.
+    const acidPower = document.getElementById("acidPower");
+    const basePower = document.getElementById("basePower");
+    const speed = document.getElementById("speed");
+    const graph = document.getElementById("graph");
+    const ctx = graph.getContext("2d");
+
+    const state = {
+      running: false,
+      timer: null,
+      time: 0,
+      waterPH: 7.0,
+      bufferPH: 7.4,
+      acidAdded: 0,
+      baseAdded: 0,
+      h2co3: 0.0012,
+      hco3: 0.0240,
+      history: [{ time: 0, water: 7.0, buffer: 7.4 }]
+    };
+
+    // pH가 0~14 범위를 벗어나지 않게 제한합니다.
+    function clampPH(value) {
+      return Math.max(0, Math.min(14, value));
+    }
+
+    // 핸더슨-하셀바흐 식으로 완충용액의 pH를 계산합니다.
+    function calculateBufferPH() {
+      const pKa = 6.1;
+      const ratio = state.hco3 / state.h2co3;
+      return clampPH(pKa + Math.log10(ratio));
+    }
+
+    // 산 또는 염기를 한 방울 넣었을 때 값을 바꿉니다.
+    function addDrop(target, kind) {
+      const acidStep = Number(acidPower.value) * 0.0001;
+      const baseStep = Number(basePower.value) * 0.0001;
+
+      if (kind === "acid") {
+        state.acidAdded += acidStep;
+
+        if (target === "water") {
+          state.waterPH = clampPH(state.waterPH - Number(acidPower.value) * 0.55);
+        } else {
+          state.hco3 = Math.max(0.0001, state.hco3 - acidStep);
+          state.h2co3 += acidStep;
+          state.bufferPH = calculateBufferPH();
+        }
+      }
+
+      if (kind === "base") {
+        state.baseAdded += baseStep;
+
+        if (target === "water") {
+          state.waterPH = clampPH(state.waterPH + Number(basePower.value) * 0.55);
+        } else {
+          state.h2co3 = Math.max(0.0001, state.h2co3 - baseStep);
+          state.hco3 += baseStep;
+          state.bufferPH = calculateBufferPH();
+        }
+      }
+
+      saveHistory();
+      updateScreen();
+    }
+
+    // 그래프에 표시할 시간별 pH 값을 저장합니다.
+    function saveHistory() {
+      state.time += 1;
+      state.history.push({
+        time: state.time,
+        water: state.waterPH,
+        buffer: state.bufferPH
+      });
+
+      if (state.history.length > 60) {
+        state.history.shift();
+      }
+    }
+
+    // pH 상태 문구를 정합니다.
+    function getPHState() {
+      if (state.bufferPH < 6.8 || state.waterPH < 4.5) return "산성";
+      if (state.bufferPH > 8.0 || state.waterPH > 9.5) return "염기성";
+      if (state.waterPH - state.bufferPH > 3) return "토끼 급증";
+      if (state.bufferPH - state.waterPH > 3) return "여우 멸종";
+      return "변화 관찰 중";
+    }
+
+    // 비커 색은 pH에 따라 조금씩 달라집니다.
+    function liquidColor(ph, kind) {
+      if (ph < 6.5) return kind === "buffer" ? "bg-lime-200" : "bg-rose-200";
+      if (ph > 7.8) return kind === "buffer" ? "bg-teal-200" : "bg-sky-300";
+      return kind === "buffer" ? "bg-emerald-200" : "bg-sky-200";
+    }
+
+    // 화면의 숫자, 상태, 그래프를 모두 새로 그립니다.
+    function updateScreen() {
+      document.getElementById("acidValue").textContent = acidPower.value;
+      document.getElementById("baseValue").textContent = basePower.value;
+      document.getElementById("speedValue").textContent = speed.value + "x";
+
+      document.getElementById("waterPH").textContent = "pH " + state.waterPH.toFixed(2);
+      document.getElementById("bufferPH").textContent = "pH " + state.bufferPH.toFixed(2);
+      document.getElementById("acidAdded").textContent = state.acidAdded.toFixed(4) + " M";
+      document.getElementById("baseAdded").textContent = state.baseAdded.toFixed(4) + " M";
+      document.getElementById("hhValue").textContent = state.bufferPH.toFixed(2);
+
+      const formula = `${state.bufferPH.toFixed(2)} = 6.10 + log(${state.hco3.toFixed(4)} / ${state.h2co3.toFixed(4)})`;
+      document.getElementById("hhFormula").textContent = formula;
+
+      const label = document.getElementById("stateLabel");
+      label.textContent = getPHState();
+      label.className = "font-semibold " + (label.textContent === "변화 관찰 중" ? "text-emerald-700" : "text-rose-700");
+
+      const waterLiquid = document.getElementById("waterLiquid");
+      const bufferLiquid = document.getElementById("bufferLiquid");
+      waterLiquid.className = "absolute inset-x-1 bottom-1 rounded-b-2xl transition-all " + liquidColor(state.waterPH, "water");
+      bufferLiquid.className = "absolute inset-x-1 bottom-1 rounded-b-2xl transition-all " + liquidColor(state.bufferPH, "buffer");
+
+      drawGraph();
+    }
+
+    // canvas에 간단한 선 그래프를 그립니다.
+    function drawGraph() {
+      const w = graph.width;
+      const h = graph.height;
+      const left = 48;
+      const right = 18;
+      const top = 18;
+      const bottom = 36;
+      const plotW = w - left - right;
+      const plotH = h - top - bottom;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.font = "13px Arial";
+      ctx.fillStyle = "#475569";
+
+      for (let ph = 0; ph <= 14; ph += 2) {
+        const y = top + plotH - (ph / 14) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(w - right, y);
+        ctx.stroke();
+        ctx.fillText(ph, 14, y + 4);
+      }
+
+      ctx.fillText("pH", 14, 18);
+      ctx.fillText("시간", w - 48, h - 10);
+
+      drawLine("water", "#0ea5e9");
+      drawLine("buffer", "#10b981");
+
+      function drawLine(key, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+
+        state.history.forEach((point, index) => {
+          const x = left + (index / Math.max(1, state.history.length - 1)) * plotW;
+          const y = top + plotH - (point[key] / 14) * plotH;
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+
+        ctx.stroke();
+      }
+    }
+
+    // 시작 후 자동으로 산과 염기를 번갈아 넣습니다.
+    function simulationStep() {
+      const target = state.time % 2 === 0 ? "water" : "buffer";
+      const kind = state.time % 4 < 2 ? "acid" : "base";
+      addDrop(target, kind);
+    }
+
+    function startSimulation() {
+      if (state.running) return;
+      state.running = true;
+      state.timer = setInterval(simulationStep, 900 / Number(speed.value));
+    }
+
+    function pauseSimulation() {
+      state.running = false;
+      clearInterval(state.timer);
+    }
+
+    function resetSimulation() {
+      pauseSimulation();
+      state.time = 0;
+      state.waterPH = 7.0;
+      state.bufferPH = 7.4;
+      state.acidAdded = 0;
+      state.baseAdded = 0;
+      state.h2co3 = 0.0012;
+      state.hco3 = 0.0240;
+      state.history = [{ time: 0, water: 7.0, buffer: 7.4 }];
+      updateScreen();
+    }
+
+    document.querySelectorAll(".dropBtn").forEach((button) => {
+      button.addEventListener("click", () => {
+        addDrop(button.dataset.target, button.dataset.kind);
+      });
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startSimulation);
+    document.getElementById("pauseBtn").addEventListener("click", pauseSimulation);
+    document.getElementById("resetBtn").addEventListener("click", resetSimulation);
+
+    acidPower.addEventListener("input", updateScreen);
+    basePower.addEventListener("input", updateScreen);
+    speed.addEventListener("input", () => {
+      updateScreen();
+      if (state.running) {
+        pauseSimulation();
+        startSimulation();
+      }
+    });
+
+    updateScreen();
+  </script>
+</body>
+</html>
